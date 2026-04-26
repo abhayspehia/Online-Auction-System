@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${auction.title} + ' — BidForge'">Auction — BidForge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --black: #0a0a0a; --surface: #111; --surface2: #191919;
+            --white: #f5f0e8; --muted: rgba(245,240,232,0.45);
+            --gold: #c9a84c; --gold-light: #e8c96a;
+            --red: #e74c3c; --green: #2ecc71; --blue: #3498db;
+            --border: rgba(201,168,76,0.15);
+        }
+        body { background: var(--black); color: var(--white); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+        nav {
+            background: rgba(10,10,10,0.95); backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border); padding: 0 2rem;
+            height: 64px; display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .nav-brand { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--gold); text-decoration: none; letter-spacing: 0.1em; }
+        .nav-links { display: flex; gap: 1rem; align-items: center; }
+        .nav-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; padding: 0.4rem 0.75rem; }
+        .nav-link:hover { color: var(--white); }
+        .nav-btn { background: var(--gold); color: var(--black); border: none; padding: 0.5rem 1.2rem; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.1em; cursor: pointer; text-decoration: none; }
+        .nav-btn.outline { background: transparent; border: 1px solid var(--gold); color: var(--gold); }
+
+        .layout {
+            max-width: 1400px; margin: 0 auto;
+            display: grid; grid-template-columns: 1fr 420px; gap: 0;
+            min-height: calc(100vh - 64px);
+        }
+
+        /* LEFT PANEL */
+        .left-panel { padding: 2.5rem; border-right: 1px solid var(--border); }
+        .breadcrumb { font-size: 0.75rem; color: var(--muted); margin-bottom: 1.5rem; }
+        .breadcrumb a { color: var(--gold); text-decoration: none; }
+        .auction-img {
+            width: 100%; aspect-ratio: 16/9; object-fit: cover;
+            border: 1px solid var(--border); margin-bottom: 2rem;
+        }
+        .auction-img-placeholder {
+            width: 100%; aspect-ratio: 16/9;
+            background: var(--surface2); display: flex;
+            align-items: center; justify-content: center;
+            font-size: 5rem; margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+        .auction-meta { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.75rem; }
+        .category-tag {
+            font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+            color: var(--gold); border: 1px solid rgba(201,168,76,0.3);
+            padding: 0.2rem 0.6rem;
+        }
+        .status-pill {
+            font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase;
+            padding: 0.2rem 0.6rem; background: var(--green); color: #000;
+        }
+        h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; margin-bottom: 1.5rem; }
+        .description {
+            color: rgba(245,240,232,0.7); line-height: 1.7; font-size: 0.95rem;
+            padding: 1.5rem; background: var(--surface); border: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+        .seller-row {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 1rem 1.25rem; background: var(--surface2);
+            border: 1px solid var(--border);
+        }
+        .seller-avatar {
+            width: 36px; height: 36px; background: var(--gold);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1rem; color: var(--black);
+        }
+        .seller-name { font-weight: 500; font-size: 0.9rem; }
+        .seller-label { font-size: 0.7rem; color: var(--muted); }
+
+        /* RIGHT PANEL */
+        .right-panel {
+            position: sticky; top: 64px; height: calc(100vh - 64px);
+            overflow-y: auto; display: flex; flex-direction: column;
+        }
+        .bid-box { padding: 2rem; border-bottom: 1px solid var(--border); }
+        .timer-display {
+            text-align: center; padding: 1.5rem;
+            background: var(--surface2); border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+        .timer-label { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+        .timer-value {
+            font-family: 'Bebas Neue', sans-serif; font-size: 3rem;
+            color: var(--gold); letter-spacing: 0.05em; line-height: 1;
+            margin-top: 0.25rem;
+        }
+        .timer-value.urgent { color: var(--red); animation: blink 0.8s infinite; }
+        @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.5} }
+
+        .price-display {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+            background: var(--border); border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+        .price-cell { background: var(--surface); padding: 1rem 1.25rem; }
+        .price-cell-label { font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem; }
+        .price-cell-value { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--gold); }
+        .price-cell-value.big { font-size: 2.5rem; }
+
+        .bid-input-row { display: flex; gap: 0; margin-bottom: 1rem; }
+        .bid-prefix {
+            background: var(--surface2); border: 1px solid var(--border); border-right: none;
+            padding: 0 1rem; display: flex; align-items: center;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: var(--gold);
+        }
+        #bidAmount {
+            flex: 1; background: var(--surface); border: 1px solid var(--border);
+            color: var(--white); padding: 0.85rem 1rem;
+            font-family: 'DM Sans', sans-serif; font-size: 1.1rem; outline: none;
+        }
+        #bidAmount:focus { border-color: var(--gold); }
+        .btn-bid {
+            width: 100%; background: var(--gold); color: var(--black);
+            border: none; padding: 1.1rem;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+            letter-spacing: 0.15em; cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-bid:hover:not(:disabled) { background: var(--gold-light); transform: translateY(-1px); }
+        .btn-bid:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-buynow {
+            width: 100%; background: transparent; color: var(--blue);
+            border: 1px solid rgba(52,152,219,0.4); padding: 0.85rem;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem;
+            letter-spacing: 0.12em; cursor: pointer; margin-top: 0.75rem;
+            transition: background 0.2s;
+        }
+        .btn-buynow:hover { background: rgba(52,152,219,0.1); }
+        .min-bid-hint { font-size: 0.78rem; color: var(--muted); margin-bottom: 1rem; }
+        .min-bid-hint span { color: var(--white); }
+        .bid-status { padding: 0.75rem 1rem; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
+        .bid-status.success { background: rgba(46,204,113,0.15); border-left: 3px solid var(--green); color: var(--green); display: block; }
+        .bid-status.error { background: rgba(231,76,60,0.15); border-left: 3px solid var(--red); color: var(--red); display: block; }
+
+        /* BID HISTORY */
+        .bid-history { flex: 1; padding: 1.5rem 2rem; }
+        .section-head {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem;
+            letter-spacing: 0.1em; color: var(--gold); margin-bottom: 1rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .bid-count-badge {
+            background: rgba(201,168,76,0.15); color: var(--gold);
+            font-size: 0.75rem; padding: 0.2rem 0.6rem;
+            font-family: 'DM Sans', sans-serif; font-weight: 500;
+        }
+        .bid-list { list-style: none; }
+        .bid-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.75rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+        .bid-user { font-size: 0.88rem; }
+        .bid-user .top { color: var(--gold); font-weight: 500; }
+        .bid-time { font-size: 0.7rem; color: var(--muted); margin-top: 0.1rem; }
+        .bid-amount { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; color: var(--gold); }
+        .bid-amount.outbid { color: var(--muted); text-decoration: line-through; font-size: 1rem; }
+
+        .winner-banner {
+            background: linear-gradient(135deg, rgba(46,204,113,0.2), rgba(39,174,96,0.1));
+            border: 1px solid rgba(46,204,113,0.3);
+            padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;
+        }
+        .winner-banner h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--green); }
+        .winner-banner p { font-size: 0.85rem; color: rgba(245,240,232,0.7); margin-top: 0.5rem; }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            .right-panel { position: static; height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/" class="nav-brand">BidForge</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link">← All Auctions</a>
+        <a href="/dashboard" class="nav-link" sec:authorize="isAuthenticated()">Dashboard</a>
+        <a href="/logout" class="nav-btn outline" sec:authorize="isAuthenticated()">Logout</a>
+        <a href="/login" class="nav-btn" sec:authorize="!isAuthenticated()">Login to Bid</a>
+    </div>
+</nav>
+
+<div class="layout">
+    <!-- LEFT: Auction Info -->
+    <div class="left-panel">
+        <div class="breadcrumb">
+            <a href="/">Home</a> / <span th:text="${auction.category}">Category</span> / <span th:text="${auction.title}">Title</span>
+        </div>
+
+        <img th:if="${auction.imageUrl}" th:src="${auction.imageUrl}" class="auction-img" onerror="this.style.display='none'" alt="">
+
+        <div class="auction-meta">
+            <span class="category-tag" th:text="${auction.category}">Category</span>
+            <span class="status-pill" th:text="${auction.status}">ACTIVE</span>
+            <span th:if="${auction.buyNowPrice != null}"
+                  style="font-size:0.75rem; color: #3498db; border: 1px solid rgba(52,152,219,0.3); padding: 0.2rem 0.6rem;">
+                BUY NOW AVAILABLE
+            </span>
+        </div>
+
+        <h1 th:text="${auction.title}">Auction Title</h1>
+
+        <div class="description" th:text="${auction.description}">Description goes here.</div>
+
+        <div class="seller-row">
+            <div class="seller-avatar" th:text="${#strings.substring(auction.seller.username,0,1).toUpperCase()}">S</div>
+            <div>
+                <div class="seller-name" th:text="${auction.seller.username}">seller1</div>
+                <div class="seller-label">Verified Seller</div>
+            </div>
+            <div style="margin-left:auto; font-size:0.8rem; color:var(--muted);">
+                Listed <span th:text="${#temporals.format(auction.createdAt,'MMM d, yyyy')}"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Bidding Panel -->
+    <div class="right-panel">
+        <div class="bid-box">
+            <!-- Winner Banner -->
+            <div th:if="${auction.status.name() == 'SOLD' or auction.status.name() == 'ENDED'}" class="winner-banner">
+                <h3>🏆 Auction Ended</h3>
+                <p th:if="${auction.winningBidder != null}">
+                    Winner: <strong th:text="${auction.winningBidder.username}"></strong>
+                    at $<span th:text="${auction.currentPrice}"></span>
+                </p>
+                <p th:if="${auction.winningBidder == null}">No bids were placed.</p>
+            </div>
+
+            <!-- Timer -->
+            <div class="timer-display" th:if="${auction.isActive()}">
+                <div class="timer-label">Time Remaining</div>
+                <div class="timer-value" id="timerDisplay" th:attr="data-end=${auction.endTime}">--:--:--</div>
+            </div>
+
+            <!-- Price Display -->
+            <div class="price-display">
+                <div class="price-cell">
+                    <div class="price-cell-label">Current Bid</div>
+                    <div class="price-cell-value big" id="currentPrice">
+                        $<span th:text="${auction.currentPrice}">0.00</span>
+                    </div>
+                </div>
+                <div class="price-cell">
+                    <div class="price-cell-label">Starting Price</div>
+                    <div class="price-cell-value" th:text="'$' + ${auction.startingPrice}">$0.00</div>
+                </div>
+                <div class="price-cell">
+                    <div class="price-cell-label">Total Bids</div>
+                    <div class="price-cell-value" id="bidCount" th:text="${auction.bidCount}">0</div>
+                </div>
+                <div class="price-cell">
+                    <div class="price-cell-label">Min Increment</div>
+                    <div class="price-cell-value" th:text="'$' + ${auction.minBidIncrement}">$1.00</div>
+                </div>
+            </div>
+
+            <!-- Bidding Form (only for authenticated non-sellers) -->
+            <div th:if="${currentUser != null and !isSeller and auction.isActive()}">
+                <div class="bid-status" id="bidStatus"></div>
+
+                <div class="min-bid-hint">
+                    Minimum next bid: <span id="minBidDisplay">$<span th:text="${auction.currentPrice.add(auction.minBidIncrement)}"></span></span>
+                </div>
+
+                <div class="bid-input-row">
+                    <div class="bid-prefix">$</div>
+                    <input type="number"
+                           id="bidAmount"
+                           th:placeholder="${auction.currentPrice.add(auction.minBidIncrement)}"
+                           th:min="${auction.currentPrice.add(auction.minBidIncrement)}"
+                           step="any">
+                </div>
+
+                <button class="btn-bid" id="placeBidBtn" onclick="placeBid()">
+                    Place Bid ⚡
+                </button>
+
+                <button th:if="${auction.buyNowPrice != null}"
+                        class="btn-buynow"
+                        th:onclick="'placeBidDirect(' + ${auction.buyNowPrice} + ')'"
+                        th:text="'Buy Now — $' + ${auction.buyNowPrice}">
+                    Buy Now
+                </button>
+            </div>
+
+            <!-- Login prompt -->
+            <div th:if="${currentUser == null}">
+                <a href="/login" class="btn-bid" style="display:block; text-align:center; text-decoration:none;">
+                    Login to Place a Bid
+                </a>
+            </div>
+
+            <!-- Seller notice -->
+            <div th:if="${isSeller}" style="text-align:center; color:var(--muted); font-size:0.88rem; padding: 1rem 0;">
+                You are the seller of this item.
+            </div>
+
+            <!-- Buy now price info -->
+            <div th:if="${auction.buyNowPrice != null}" style="margin-top:0.75rem; font-size:0.75rem; color:var(--muted); text-align:center;">
+                Buy Now price: $<span th:text="${auction.buyNowPrice}"></span> — ends auction immediately
+            </div>
+        </div>
+
+        <!-- Bid History -->
+        <div class="bid-history">
+            <div class="section-head">
+                Bid History
+                <span class="bid-count-badge" id="bidCountBadge" th:text="${auction.bidCount} + ' bids'">0 bids</span>
+            </div>
+            <ul class="bid-list" id="bidList">
+                <li th:each="bid, idx : ${bidHistory}" class="bid-item">
+                    <div class="bid-user">
+                        <div th:class="${idx.index == 0 ? 'top' : ''}" th:text="${bid.bidder.username}">username</div>
+                        <div class="bid-time" th:text="${#temporals.format(bid.bidTime,'MMM d · h:mm a')}">time</div>
+                    </div>
+                    <div th:class="${idx.index == 0 ? 'bid-amount' : 'bid-amount outbid'}"
+                         th:text="'$' + ${bid.amount}">$0.00</div>
+                </li>
+                <li th:if="${bidHistory.isEmpty()}" style="color:var(--muted); font-size:0.88rem; padding: 1rem 0;">
+                    No bids yet. Be the first!
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+<script th:inline="javascript">
+    const AUCTION_ID = /*[[${auction.id}]]*/ 0;
+    const CURRENT_USER = /*[[${currentUser}]]*/ null;
+    const MIN_INCREMENT = /*[[${auction.minBidIncrement}]]*/ 1;
+    let currentPrice = /*[[${auction.currentPrice}]]*/ 0;
+
+    // Timer
+    function updateTimer() {
+        const el = document.getElementById('timerDisplay');
+        if (!el) return;
+        const endTime = new Date(el.getAttribute('data-end'));
+        const diff = endTime - new Date();
+        if (diff <= 0) { el.textContent = 'ENDED'; el.classList.add('urgent'); return; }
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        if (diff < 300000) el.classList.add('urgent');
+    }
+    setInterval(updateTimer, 1000);
+    updateTimer();
+
+    // WebSocket
+    const socket = new SockJS('/ws');
+    const stompClient = Stomp.over(socket);
+    stompClient.debug = null;
+
+    stompClient.connect({}, () => {
+        stompClient.subscribe('/topic/auction/' + AUCTION_ID, msg => {
+            const data = JSON.parse(msg.body);
+
+            if (data.type === 'NEW_BID') {
+                currentPrice = parseFloat(data.amount);
+                // Update price display
+                document.querySelector('#currentPrice span').textContent = currentPrice.toFixed(2);
+                document.getElementById('bidCount').textContent = data.bidCount;
+                document.getElementById('bidCountBadge').textContent = data.bidCount + ' bids';
+
+                // Update min bid hint
+                const minNext = (currentPrice + parseFloat(MIN_INCREMENT)).toFixed(2);
+                const input = document.getElementById('bidAmount');
+                if (input) {
+                    input.placeholder = minNext;
+                    input.min = minNext;
+                    document.getElementById('minBidDisplay').innerHTML = '$' + minNext;
+                }
+
+                // Prepend to bid list
+                const list = document.getElementById('bidList');
+                const li = document.createElement('li');
+                li.className = 'bid-item';
+                li.innerHTML = `
+                    <div class="bid-user">
+                        <div class="top">${data.bidderUsername}</div>
+                        <div class="bid-time">Just now</div>
+                    </div>
+                    <div class="bid-amount">$${currentPrice.toFixed(2)}</div>
+                `;
+                // Downgrade previous top bid
+                const prev = list.querySelector('.bid-amount:not(.outbid)');
+                if (prev) prev.classList.add('outbid');
+                const prevUser = list.querySelector('.bid-user .top');
+                if (prevUser) prevUser.className = '';
+
+                list.insertBefore(li, list.firstChild);
+
+                // Flash effect on price
+                document.getElementById('currentPrice').style.color = '#2ecc71';
+                setTimeout(() => document.getElementById('currentPrice').style.color = '', 1000);
+
+                // Show notification if not our own bid
+                if (data.bidderUsername !== CURRENT_USER) {
+                    showStatus(`New bid: $${currentPrice.toFixed(2)} by ${data.bidderUsername}`, 'success');
+                }
+            } else if (data.type === 'AUCTION_ENDED') {
+                showStatus('Auction has ended!', 'error');
+                const btn = document.getElementById('placeBidBtn');
+                if (btn) btn.disabled = true;
+            }
+        });
+    });
+
+    function placeBid() {
+        const amount = document.getElementById('bidAmount').value;
+        if (!amount) { showStatus('Please enter a bid amount.', 'error'); return; }
+        placeBidDirect(amount);
+    }
+
+    function placeBidDirect(amount) {
+        const btn = document.getElementById('placeBidBtn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Placing...'; }
+
+        fetch('/api/auctions/' + AUCTION_ID + '/bid', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: String(amount) })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                showStatus('✓ Bid placed successfully!', 'success');
+                document.getElementById('bidAmount').value = '';
+            } else {
+                showStatus('✗ ' + data.error, 'error');
+            }
+        })
+        .catch(() => showStatus('Network error. Please try again.', 'error'))
+        .finally(() => {
+            if (btn) { btn.disabled = false; btn.textContent = 'Place Bid ⚡'; }
+        });
+    }
+
+    function showStatus(msg, type) {
+        const el = document.getElementById('bidStatus');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'bid-status ' + type;
+        clearTimeout(el._timeout);
+        el._timeout = setTimeout(() => el.className = 'bid-status', 4000);
+    }
+
+    // Quick-fill button
+    document.getElementById('bidAmount')?.addEventListener('focus', function() {
+        if (!this.value) {
+            this.value = (currentPrice + parseFloat(MIN_INCREMENT)).toFixed(2);
+        }
+    });
+</script>
+</body>
+</html>

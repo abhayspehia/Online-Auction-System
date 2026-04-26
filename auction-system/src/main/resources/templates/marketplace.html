@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marketplace — BidForge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --black: #0a0a0a; --surface: #111; --surface2: #191919;
+            --white: #f5f0e8; --muted: rgba(245,240,232,0.45);
+            --gold: #c9a84c; --gold-light: #e8c96a; --red: #e74c3c;
+            --green: #2ecc71; --blue: #3498db;
+            --border: rgba(201,168,76,0.15);
+        }
+        body { background: var(--black); color: var(--white); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+        /* NAV */
+        nav {
+            background: rgba(10,10,10,0.95); backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem; height: 64px; display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .nav-brand { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--gold); letter-spacing: 0.1em; text-decoration: none; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; transition: color 0.2s; }
+        .nav-link:hover { color: var(--white); }
+        .nav-btn { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 0.4rem 1rem; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.1em; cursor: pointer; text-decoration: none; transition: all 0.2s;}
+        .nav-btn:hover { background: rgba(201,168,76,0.1); }
+        .user-greeting { color: var(--white); font-size: 0.9rem; margin-right: 1rem; font-weight: 500;}
+        .user-greeting span { color: var(--gold); }
+
+        /* PAGE HEADER & SEARCH */
+        .marketplace-header { padding: 3rem 2rem 2rem; max-width: 1200px; margin: 0 auto; text-align: center; }
+        .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.05em; margin-bottom: 1.5rem; }
+
+        .search-bar { max-width: 640px; margin: 0 auto 2rem; display: flex; gap: 0; }
+        .search-bar input {
+            flex: 1; background: var(--surface); border: 1px solid var(--border); border-right: none;
+            color: var(--white); padding: 0.85rem 1.25rem; font-family: 'DM Sans', sans-serif; font-size: 0.95rem; outline: none;
+        }
+        .search-bar input:focus { border-color: var(--gold); }
+        .search-btn {
+            background: var(--gold); color: var(--black); border: none; padding: 0 1.5rem;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.1em; cursor: pointer;
+        }
+
+        /* CATEGORY FILTERS */
+        .category-filters { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2rem; }
+        .cat-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--muted);
+            padding: 0.4rem 1.2rem; border-radius: 20px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .cat-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .cat-btn.active { background: var(--gold); color: var(--black); border-color: var(--gold); }
+
+        /* PRODUCT GRID */
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 2rem 4rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5px; }
+
+        .auction-card {
+            background: var(--surface); position: relative; text-decoration: none; color: var(--white);
+            display: block; transition: transform 0.2s; overflow: hidden;
+        }
+        .auction-card:hover { transform: translateY(-3px); z-index: 1; outline: 1px solid var(--gold); }
+        .card-img { width: 100%; height: 220px; object-fit: cover; display: block; border-bottom: 1px solid var(--border); }
+
+        .card-status {
+            position: absolute; top: 0.75rem; left: 0.75rem; font-size: 0.65rem; font-weight: 600;
+            padding: 0.25rem 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; background: var(--green); color: #000;
+        }
+        .card-timer {
+            position: absolute; top: 0.75rem; right: 0.75rem; background: rgba(0,0,0,0.8);
+            font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.08em;
+            padding: 0.25rem 0.6rem; color: var(--gold-light);
+        }
+
+        .card-body { padding: 1.25rem; }
+        .card-category { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.4rem; }
+        .card-title { font-size: 1rem; font-weight: 600; line-height: 1.3; margin-bottom: 0.75rem; height: 2.6em; overflow: hidden; }
+
+        .card-price-row { display: flex; justify-content: space-between; align-items: flex-end; }
+        .price-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+        .price-value { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; color: var(--gold); letter-spacing: 0.05em; }
+        .bid-count { font-size: 0.8rem; color: var(--muted); }
+        .bid-count span { color: var(--white); }
+
+        .empty-state { text-align: center; padding: 5rem 2rem; color: var(--muted); grid-column: 1/-1; display: none; }
+        .empty-state h3 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: rgba(201,168,76,0.3); margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/marketplace" class="nav-brand">BidForge</a>
+    <div class="nav-links">
+        <div class="user-greeting">Welcome, <span th:text="${currentUser}">User</span></div>
+        <a href="/dashboard" class="nav-link">My Dashboard</a>
+        <a href="/logout" class="nav-btn">Logout</a>
+    </div>
+</nav>
+
+<div class="marketplace-header">
+    <div class="page-title">Live Marketplace</div>
+
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Search for electronics, cars, art...">
+        <button class="search-btn" onclick="filterGrid()">Search</button>
+    </div>
+
+    <div class="category-filters">
+        <button class="cat-btn active" onclick="setCategory(this, 'All')">All Categories</button>
+        <button class="cat-btn" onclick="setCategory(this, 'Electronics')">Electronics</button>
+        <button class="cat-btn" onclick="setCategory(this, 'Vehicles')">Vehicles</button>
+        <button class="cat-btn" onclick="setCategory(this, 'Art')">Art</button>
+        <button class="cat-btn" onclick="setCategory(this, 'Collectibles')">Collectibles</button>
+        <button class="cat-btn" onclick="setCategory(this, 'Fashion')">Fashion</button>
+        <button class="cat-btn" onclick="setCategory(this, 'Gaming')">Gaming</button>
+        <button class="cat-btn" onclick="setCategory(this, 'Other')">Other</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="grid" id="auctionGrid">
+
+        <div th:if="${auctions.isEmpty()}" class="empty-state" style="display: block;">
+            <h3>No Auctions Live</h3>
+            <p>There are currently no items available in the marketplace.</p>
+        </div>
+
+        <div id="frontendEmptyState" class="empty-state">
+            <h3>No Results Found</h3>
+            <p>Try selecting a different category or changing your search term.</p>
+        </div>
+
+        <a th:each="auction : ${auctions}"
+           th:href="@{/auction/{id}(id=${auction.id})}"
+           class="auction-card"
+           th:data-end="${auction.endTime}"
+           th:data-id="${auction.id}">
+
+            <span class="card-status status-active">Live</span>
+            <span class="card-timer" th:attr="data-end=${auction.endTime}">--:--</span>
+
+            <img th:if="${auction.imageUrl}" th:src="${auction.imageUrl}" class="card-img" onerror="this.src='https://via.placeholder.com/400x300/191919/c9a84c?text=No+Image'" alt="Item Image">
+
+            <div class="card-body">
+                <div class="card-category" th:text="${auction.category}">Category</div>
+                <div class="card-title" th:text="${auction.title}">Auction Title</div>
+
+                <div class="card-price-row">
+                    <div>
+                        <div class="price-label">Current Price</div>
+                        <div class="price-value" th:text="'$' + ${auction.currentPrice}">$0.00</div>
+                    </div>
+                    <div class="bid-count">
+                        <span th:text="${auction.bidCount}">0</span> bids
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<script>
+    // --- Countdown Timer Logic ---
+    function updateTimers() {
+        document.querySelectorAll('.card-timer').forEach(el => {
+            const endTimeStr = el.getAttribute('data-end');
+            if (!endTimeStr) return;
+            const endTime = new Date(endTimeStr);
+            const now = new Date();
+            const diff = endTime - now;
+
+            if (diff <= 0) {
+                el.textContent = 'ENDED';
+                el.style.color = '#e74c3c';
+                return;
+            }
+
+            const h = Math.floor(diff / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            el.textContent = h > 0 ? `${h}h ${m}m` : `${m}m ${s}s`;
+
+            // Make it turn red if less than 5 minutes remain
+            if (diff < 300000) el.style.color = '#e74c3c';
+        });
+    }
+    setInterval(updateTimers, 1000);
+    updateTimers();
+
+    // --- Frontend Search & Category Filtering Logic ---
+    let currentCategory = 'All';
+
+    function setCategory(btn, category) {
+        currentCategory = category;
+
+        // Update button visual state
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // Run the filter
+        filterGrid();
+    }
+
+    function filterGrid() {
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        const cards = document.querySelectorAll('.auction-card');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            // Read text from the card to determine if it matches
+            const title = card.querySelector('.card-title')?.innerText.toLowerCase() || '';
+            const cat = card.querySelector('.card-category')?.innerText.trim() || '';
+
+            const matchesSearch = !query || title.includes(query);
+            const matchesCat = currentCategory === 'All' || cat === currentCategory;
+
+            if (matchesSearch && matchesCat) {
+                card.style.display = 'block';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        // Handle "No Results" message
+        const emptyState = document.getElementById('frontendEmptyState');
+        if (visibleCount === 0 && cards.length > 0) {
+            emptyState.style.display = 'block';
+        } else {
+            emptyState.style.display = 'none';
+        }
+    }
+
+    // Live search - filters instantly as the user types
+    document.getElementById('searchInput').addEventListener('input', filterGrid);
+</script>
+
+</body>
+</html>

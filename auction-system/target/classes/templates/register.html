@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BidForge — Register</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root { --black: #0a0a0a; --white: #f5f0e8; --gold: #c9a84c; --gold-light: #e8c96a; --red: #c0392b; }
+        body {
+            background: var(--black);
+            color: var(--white);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        body::before {
+            content: 'JOIN';
+            position: fixed;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 40vw;
+            color: rgba(201,168,76,0.03);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        .card {
+            background: #111;
+            border: 1px solid rgba(201,168,76,0.2);
+            padding: 3rem;
+            width: 100%;
+            max-width: 440px;
+            position: relative;
+            z-index: 1;
+        }
+        .brand { font-family: 'Bebas Neue', sans-serif; font-size: 2.8rem; color: var(--gold); letter-spacing: 0.1em; }
+        .tagline { font-size: 0.8rem; color: rgba(245,240,232,0.4); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 2.5rem; }
+        .form-group { margin-bottom: 1.25rem; }
+        label { display: block; font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(245,240,232,0.5); margin-bottom: 0.5rem; }
+        input, select {
+            width: 100%; background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(201,168,76,0.2);
+            color: var(--white); padding: 0.85rem 1rem;
+            font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+            outline: none; transition: border-color 0.2s;
+        }
+        select option { background: #111; color: var(--white); }
+        input:focus, select:focus { border-color: var(--gold); }
+        .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .role-option { position: relative; }
+        .role-option input[type="radio"] { position: absolute; opacity: 0; }
+        .role-label {
+            display: block; padding: 0.85rem; text-align: center;
+            border: 1px solid rgba(201,168,76,0.2);
+            cursor: pointer; transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+        .role-option input[type="radio"]:checked + .role-label {
+            border-color: var(--gold);
+            background: rgba(201,168,76,0.1);
+            color: var(--gold);
+        }
+        .role-label:hover { border-color: rgba(201,168,76,0.5); }
+        .role-icon { font-size: 1.5rem; display: block; margin-bottom: 0.25rem; }
+        .btn-primary {
+            width: 100%; background: var(--gold); color: var(--black);
+            border: none; padding: 1rem;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem;
+            letter-spacing: 0.15em; cursor: pointer; margin-top: 0.5rem;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+        .alert { padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.85rem; border-left: 3px solid var(--red); background: rgba(192,57,43,0.1); }
+        .footer-link { margin-top: 1.5rem; text-align: center; font-size: 0.85rem; color: rgba(245,240,232,0.4); }
+        .footer-link a { color: var(--gold); text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand">BidForge</div>
+        <div class="tagline">Create Your Account</div>
+
+        <div th:if="${error}" class="alert" th:text="${error}"></div>
+
+        <form action="/register" method="post">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" name="username" placeholder="Choose a username" required autofocus>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" placeholder="your@email.com" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" placeholder="Min 6 characters" minlength="6" required>
+            </div>
+            <div class="form-group">
+                <label>I want to...</label>
+                <div class="role-grid">
+                    <div class="role-option">
+                        <input type="radio" name="role" id="buyer" value="BUYER" checked>
+                        <label class="role-label" for="buyer">
+                            <span class="role-icon">🛒</span>
+                            Buy Items
+                        </label>
+                    </div>
+                    <div class="role-option">
+                        <input type="radio" name="role" id="seller" value="SELLER">
+                        <label class="role-label" for="seller">
+                            <span class="role-icon">🏷️</span>
+                            Sell Items
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary">Create Account →</button>
+        </form>
+
+        <div class="footer-link">
+            Already have an account? <a href="/login">Sign in here</a>
+        </div>
+    </div>
+</body>
+</html>

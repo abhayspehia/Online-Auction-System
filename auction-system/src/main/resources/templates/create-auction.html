@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>List an Item — BidForge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --black: #0a0a0a; --surface: #111; --surface2: #191919;
+            --white: #f5f0e8; --muted: rgba(245,240,232,0.45);
+            --gold: #c9a84c; --gold-light: #e8c96a; --red: #c0392b;
+            --border: rgba(201,168,76,0.15);
+        }
+        body { background: var(--black); color: var(--white); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+        nav {
+            background: rgba(10,10,10,0.97); border-bottom: 1px solid var(--border);
+            padding: 0 2rem; height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .nav-brand { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--gold); text-decoration: none; letter-spacing: 0.1em; }
+        .nav-links { display: flex; gap: 1rem; align-items: center; }
+        .nav-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; padding: 0.4rem 0.75rem; }
+        .nav-btn { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 0.5rem 1.2rem; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.1em; cursor: pointer; text-decoration: none; }
+
+        .page { max-width: 860px; margin: 0 auto; padding: 3rem 2rem 6rem; }
+        .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+        .page-title span { color: var(--gold); }
+        .page-sub { color: var(--muted); margin-bottom: 3rem; }
+
+        .alert { padding: 0.9rem 1.25rem; margin-bottom: 1.5rem; font-size: 0.88rem; border-left: 3px solid var(--red); background: rgba(192,57,43,0.1); }
+        .alert-success { border-color: #27ae60; background: rgba(39,174,96,0.1); color: #2ecc71; }
+
+        .form-card { background: var(--surface); border: 1px solid var(--border); padding: 2.5rem; margin-bottom: 1.5px; }
+        .section-title {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1rem;
+            letter-spacing: 0.15em; color: var(--gold);
+            margin-bottom: 1.5rem; padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+        .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+        .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .form-group.full { grid-column: 1/-1; }
+        label { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+        input, select, textarea {
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(201,168,76,0.2);
+            color: var(--white); padding: 0.85rem 1rem;
+            font-family: 'DM Sans', sans-serif; font-size: 0.95rem; outline: none;
+            transition: border-color 0.2s;
+        }
+        select option { background: #111; }
+        textarea { resize: vertical; min-height: 120px; }
+        input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+        .hint { font-size: 0.72rem; color: rgba(245,240,232,0.3); margin-top: -0.25rem; }
+
+        .price-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1.25rem; }
+
+        .input-prefix { display: flex; }
+        .prefix {
+            background: var(--surface2); border: 1px solid rgba(201,168,76,0.2); border-right: none;
+            padding: 0 0.85rem; display: flex; align-items: center;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; color: var(--gold);
+        }
+        .input-prefix input { flex: 1; border-left: none; }
+
+        .duration-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; margin-top: 0.5rem; }
+        .duration-option { position: relative; }
+        .duration-option input[type="radio"] { position: absolute; opacity: 0; }
+        .duration-label {
+            display: block; padding: 0.75rem 0.5rem; text-align: center;
+            border: 1px solid rgba(201,168,76,0.2); cursor: pointer;
+            font-size: 0.82rem; transition: all 0.2s;
+        }
+        .duration-option input[type="radio"]:checked + .duration-label {
+            border-color: var(--gold); background: rgba(201,168,76,0.1); color: var(--gold);
+        }
+
+        /* Image preview */
+        .img-preview {
+            width: 100%; height: 180px; object-fit: cover;
+            border: 1px solid var(--border); margin-top: 0.75rem; display: none;
+        }
+
+        .btn-submit {
+            width: 100%; background: var(--gold); color: var(--black);
+            border: none; padding: 1.2rem;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+            letter-spacing: 0.15em; cursor: pointer; margin-top: 1.5rem;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-submit:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+        @media (max-width: 640px) {
+            .form-grid, .price-row { grid-template-columns: 1fr; }
+            .duration-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/" class="nav-brand">BidForge</a>
+    <div class="nav-links">
+        <a href="/dashboard" class="nav-link">← Dashboard</a>
+        <a href="/logout" class="nav-btn">Logout</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div class="page-title">List <span>Your Item</span></div>
+    <p class="page-sub">Fill in the details below to create your auction listing.</p>
+
+    <div th:if="${error}" class="alert" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <form th:action="@{/seller/create}" method="post">
+        <div class="form-card">
+            <div class="section-title">01 — Basic Information</div>
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label>Item Title *</label>
+                    <input type="text" name="title" placeholder="e.g. 1967 Ford Mustang Fastback — Numbers Matching" required maxlength="120">
+                </div>
+                <div class="form-group full">
+                    <label>Description *</label>
+                    <textarea name="description" placeholder="Describe your item in detail — condition, history, specifications, what's included..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select name="category" required>
+                        <option value="">Select Category</option>
+                        <option>Electronics</option>
+                        <option>Vehicles</option>
+                        <option>Art</option>
+                        <option>Collectibles</option>
+                        <option>Fashion</option>
+                        <option>Jewelry & Watches</option>
+                        <option>Gaming</option>
+                        <option>Books</option>
+                        <option>Photography</option>
+                        <option>Furniture</option>
+                        <option>Sports</option>
+                        <option>Music</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Image URL</label>
+                    <input type="url" name="imageUrl" id="imageUrlInput" placeholder="https://example.com/photo.jpg" onchange="previewImage(this.value)">
+                    <span class="hint">Paste a direct image link for the listing photo</span>
+                    <img id="imgPreview" class="img-preview" alt="Preview">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="section-title">02 — Pricing</div>
+            <div class="price-row">
+                <div class="form-group">
+                    <label>Starting Price *</label>
+                    <div class="input-prefix">
+                        <span class="prefix">$</span>
+                        <input type="number" name="startingPrice" placeholder="0.00" step="0.01" min="0.01" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Reserve Price</label>
+                    <div class="input-prefix">
+                        <span class="prefix">$</span>
+                        <input type="number" name="reservePrice" placeholder="Optional" step="0.01" min="0">
+                    </div>
+                    <span class="hint">Min price you'll accept</span>
+                </div>
+                <div class="form-group">
+                    <label>Buy Now Price</label>
+                    <div class="input-prefix">
+                        <span class="prefix">$</span>
+                        <input type="number" name="buyNowPrice" placeholder="Optional" step="0.01" min="0">
+                    </div>
+                    <span class="hint">Buyer skips bidding</span>
+                </div>
+                <div class="form-group">
+                    <label>Min Bid Increment *</label>
+                    <div class="input-prefix">
+                        <span class="prefix">$</span>
+                        <input type="number" name="minBidIncrement" placeholder="1.00" step="0.01" min="0.01" value="1.00" required>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="section-title">03 — Auction Duration</div>
+            <label>How long should your auction run?</label>
+            <div class="duration-grid">
+                <div class="duration-option">
+                    <input type="radio" name="durationMinutes" id="d15" value="15">
+                    <label class="duration-label" for="d15">15 min<br><small>Quick</small></label>
+                </div>
+                <div class="duration-option">
+                    <input type="radio" name="durationMinutes" id="d30" value="30">
+                    <label class="duration-label" for="d30">30 min<br><small>Short</small></label>
+                </div>
+                <div class="duration-option">
+                    <input type="radio" name="durationMinutes" id="d60" value="60" checked>
+                    <label class="duration-label" for="d60">1 hour<br><small>Standard</small></label>
+                </div>
+                <div class="duration-option">
+                    <input type="radio" name="durationMinutes" id="d180" value="180">
+                    <label class="duration-label" for="d180">3 hours<br><small>Popular</small></label>
+                </div>
+                <div class="duration-option">
+                    <input type="radio" name="durationMinutes" id="d1440" value="1440">
+                    <label class="duration-label" for="d1440">24 hours<br><small>Max</small></label>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-submit">🏷️ Publish Listing Now →</button>
+    </form>
+</div>
+
+<script>
+    function previewImage(url) {
+        const img = document.getElementById('imgPreview');
+        if (url) {
+            img.src = url;
+            img.style.display = 'block';
+            img.onerror = () => img.style.display = 'none';
+        } else {
+            img.style.display = 'none';
+        }
+    }
+</script>
+</body>
+</html>
